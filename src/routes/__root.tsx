@@ -15,7 +15,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Sourced comparison of iPhone 17 Pro, Galaxy S26, Nothing Phone (3), and Huawei Pura 80 Pro. Unverified specs stay labeled.",
+          "Spec Ledger: 78-phone catalog with search, brand filters, and side-by-side compare, plus sourced deep dives on iPhone 17 Pro, Galaxy S26, Nothing Phone (3), and Huawei Pura 80 Pro. Unverified specs stay labeled.",
       },
       { name: "theme-color", content: "#121410" },
     ],

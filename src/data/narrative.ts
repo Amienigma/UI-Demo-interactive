@@ -473,6 +473,7 @@ export const glossary: { term: string; text: string }[] = [
 
 export const nav = [
   { id: "overview", label: "Overview" },
+  { id: "catalog", label: "Catalog" },
   { id: "hardware", label: "Hardware" },
   { id: "cameras", label: "Cameras" },
   { id: "software", label: "Software" },

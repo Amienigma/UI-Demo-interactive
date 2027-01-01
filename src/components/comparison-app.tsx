@@ -12,6 +12,13 @@ import {
 } from "@/data/narrative";
 import type { Confidence, Fact, PhoneId } from "@/data/types";
 import { UiLab } from "@/components/ui-lab";
+import {
+  catalog,
+  catalogBrands,
+  CATALOG_COUNT,
+  SUPPLIED_COUNT,
+  type CatalogPhone,
+} from "@/data/catalog";
 
 const confidenceLabel: Record<Confidence, string> = {
   VERIFIED: "Verified",
@@ -68,9 +75,11 @@ export function ComparisonApp() {
       <header className="border-b border-line bg-bg-raised">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-5">
           <div>
-            <p className="text-xs tracking-[0.18em] text-brass uppercase">Spec Ledger · 1 Oct 2026</p>
+            <p className="text-xs tracking-[0.18em] text-brass uppercase">
+              Spec Ledger · updated 1 Jan 2027
+            </p>
             <h1 className="mt-1 text-2xl font-medium tracking-tight sm:text-3xl">
-              Four phones, sourced
+              {CATALOG_COUNT} phones in the ledger
             </h1>
           </div>
           <button
@@ -96,9 +105,11 @@ export function ComparisonApp() {
 
       <div className="border-b border-line bg-surface">
         <p className="mx-auto max-w-6xl px-4 py-3 text-sm leading-relaxed text-muted">
-          Information verified against available manufacturer documentation and reputable
-          independent sources. Specifications and software features may vary by region,
-          model variant, and software version. Unverified information is explicitly labeled.
+          The four deep-dive phones are verified against available manufacturer documentation
+          and reputable independent sources. The {SUPPLIED_COUNT}-phone catalog dataset was
+          supplied by amienigma on 1 Jan 2027 and is labeled as supplied, not independently
+          verified; approximate values (~, ranges) and 2026 models are flagged unverified.
+          Specifications may vary by region, model variant, and software version.
         </p>
       </div>
 
@@ -144,6 +155,8 @@ export function ComparisonApp() {
             <Snapshot k="US price" v="Not sold" s="Pura 80 Pro · no official US MSRP" />
           </dl>
         </section>
+
+        <CatalogSection />
 
         <section id="detail" className="mt-10">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -413,9 +426,12 @@ export function ComparisonApp() {
         <section id="sources" className="mt-14">
           <h2 className="text-2xl font-medium">Sources and verification</h2>
           <p className="mt-2 max-w-3xl text-sm text-muted">
-            Every specification row carries a source, a source type, the check date
+            Every deep-dive specification row carries a source, a source type, the check date
             (1 October 2026), and a confidence label. Aggregators such as GSMArena are not
-            treated as the manufacturer.
+            treated as the manufacturer. The {SUPPLIED_COUNT}-phone catalog above is a
+            separate dataset supplied by amienigma on 1 Jan 2027; it is labeled as supplied
+            rather than independently verified, and its approximate or 2026-model rows are
+            flagged unverified. No external citations are claimed for those rows.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {glossary.map((item) => (
@@ -487,6 +503,229 @@ export function ComparisonApp() {
         </section>
       </main>
     </div>
+  );
+}
+
+const catalogFields: { label: string; get: (p: CatalogPhone) => string }[] = [
+  { label: "Brand", get: (p) => p.brand },
+  { label: "Model", get: (p) => p.model },
+  { label: "Release year", get: (p) => p.year },
+  { label: "SoC / chipset", get: (p) => p.soc },
+  { label: "Display", get: (p) => p.display },
+  { label: "RAM / storage", get: (p) => p.memory },
+  { label: "Rear cameras", get: (p) => p.rearCameras },
+  { label: "Front camera", get: (p) => p.frontCamera },
+  { label: "Battery & charging", get: (p) => p.battery },
+  { label: "OS at launch", get: (p) => p.os },
+  { label: "IP rating", get: (p) => p.ip },
+];
+
+function CatalogSection() {
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [brand, setBrand] = useState<string>("ALL");
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [detailId, setDetailId] = useState<string | null>(null);
+
+  const cq = catalogQuery.trim().toLowerCase();
+  const visible = useMemo(
+    () =>
+      catalog.filter((p) => {
+        if (brand !== "ALL" && p.brand !== brand) return false;
+        if (!cq) return true;
+        return `${p.brand} ${p.model} ${p.soc} ${p.year}`.toLowerCase().includes(cq);
+      }),
+    [brand, cq],
+  );
+  const comparePhones = compareIds
+    .map((id) => catalog.find((p) => p.id === id))
+    .filter((p): p is CatalogPhone => Boolean(p));
+  const detail = detailId ? catalog.find((p) => p.id === detailId) : undefined;
+
+  const toggleCompare = (id: string) =>
+    setCompareIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev.slice(-1), id],
+    );
+
+  return (
+    <section id="catalog" className="mt-14">
+      <h2 className="text-2xl font-medium">Full catalog · {CATALOG_COUNT} phones</h2>
+      <p className="mt-2 max-w-3xl text-sm text-muted">
+        {SUPPLIED_COUNT} phones from the dataset supplied by amienigma on 1 Jan 2027, plus
+        Nothing Phone (3) and Huawei Pura 80 Pro kept from the sourced deep dives below.
+        Supplied rows are labeled as supplied, not independently verified. Rows with ~
+        values, battery ranges, or 2026 release years are flagged{" "}
+        <span className="text-clay">unverified / approximate</span>. Pick any two phones to
+        compare side by side.
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <label className="min-w-[200px] flex-1 text-sm text-muted">
+          <span className="sr-only">Search catalog by brand or model</span>
+          <input
+            value={catalogQuery}
+            onChange={(e) => setCatalogQuery(e.target.value)}
+            placeholder="Search brand, model, chipset…"
+            className="min-h-11 w-full rounded-xl border border-line bg-bg px-3 text-fg outline-none"
+          />
+        </label>
+        <span className="text-xs text-faint">
+          {visible.length} of {CATALOG_COUNT} shown
+        </span>
+      </div>
+      <div className="mt-3 flex min-w-0 gap-2 overflow-x-auto pb-1">
+        {["ALL", ...catalogBrands].map((b) => (
+          <button
+            key={b}
+            type="button"
+            onClick={() => setBrand(b)}
+            className={
+              "min-h-11 shrink-0 rounded-full border px-3 py-2 text-sm " +
+              (brand === b ? "border-brass text-brass" : "border-line text-muted")
+            }
+          >
+            {b === "ALL" ? "All brands" : b}
+          </button>
+        ))}
+      </div>
+
+      {comparePhones.length > 0 && (
+        <div className="mt-5 rounded-card border border-brass/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg">
+              Compare{comparePhones.length === 1 ? " — pick one more" : ""}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setCompareIds([])}
+              className="min-h-11 rounded-full border border-line px-3 py-2 text-sm text-muted"
+            >
+              Clear compare
+            </button>
+          </div>
+          <div className="mt-3 max-w-full overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead>
+                <tr>
+                  <th className="p-2 font-medium text-faint"> </th>
+                  {comparePhones.map((p) => (
+                    <th key={p.id} className="p-2 font-medium">
+                      {p.brand} {p.model}
+                      {p.approximate && (
+                        <span className="ml-2 rounded-full border border-clay/50 px-2 py-0.5 text-[10px] tracking-wide text-clay">
+                          UNVERIFIED
+                        </span>
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {catalogFields.map((field) => (
+                  <tr key={field.label}>
+                    <th className="p-2 align-top font-medium text-brass">{field.label}</th>
+                    {comparePhones.map((p) => (
+                      <td key={p.id} className="p-2 align-top text-muted">
+                        {field.get(p)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {detail && (
+        <div className="mt-5 rounded-card border border-line p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-xs tracking-[0.16em] text-brass uppercase">{detail.brand}</p>
+              <h3 className="text-xl">{detail.model}</h3>
+              <p className="mt-1 text-xs text-faint">
+                {detail.origin === "supplied"
+                  ? "Supplied dataset · amienigma, 1 Jan 2027 · not independently verified"
+                  : "Kept from the sourced deep dive below"}
+                {detail.approximate ? " · unverified / approximate values" : ""}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDetailId(null)}
+              className="min-h-11 rounded-full border border-line px-3 py-2 text-sm text-muted"
+            >
+              Close
+            </button>
+          </div>
+          <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+            {catalogFields.map((field) => (
+              <div key={field.label} className="rounded-xl border border-line px-3 py-2">
+                <dt className="text-xs text-faint">{field.label}</dt>
+                <dd className="text-sm text-fg">{field.get(detail)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+
+      {visible.length === 0 ? (
+        <p className="mt-4 rounded-xl border border-line p-4 text-sm text-muted">
+          No phones match that search and brand filter.
+        </p>
+      ) : (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((p) => {
+            const inCompare = compareIds.includes(p.id);
+            return (
+              <article
+                key={p.id}
+                className={
+                  "rounded-card border p-4 " +
+                  (inCompare ? "border-brass bg-surface" : "border-line bg-bg-raised")
+                }
+              >
+                <p className="text-xs tracking-wide text-brass uppercase">
+                  {p.brand} · {p.year}
+                </p>
+                <h3 className="mt-1 text-lg leading-tight">{p.model}</h3>
+                <p className="mt-2 text-sm text-muted">
+                  {p.soc} · {p.display}
+                </p>
+                <p className="mt-1 text-sm text-muted">{p.battery}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] tracking-wide">
+                  <span className="rounded-full border border-line px-2 py-0.5 text-muted">
+                    {p.origin === "supplied" ? "SUPPLIED 1 JAN 2027" : "SOURCED DEEP DIVE"}
+                  </span>
+                  {p.approximate && (
+                    <span className="rounded-full border border-clay/50 px-2 py-0.5 text-clay">
+                      UNVERIFIED / APPROXIMATE
+                    </span>
+                  )}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleCompare(p.id)}
+                    className={
+                      "min-h-11 rounded-full border px-3 py-2 text-sm " +
+                      (inCompare ? "border-brass text-brass" : "border-line text-muted")
+                    }
+                  >
+                    {inCompare ? "In compare ✓" : "Compare"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailId(detailId === p.id ? null : p.id)}
+                    className="min-h-11 rounded-full border border-line px-3 py-2 text-sm text-muted"
+                  >
+                    Full specs
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
